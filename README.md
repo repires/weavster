@@ -121,6 +121,30 @@ With PostgreSQL 16 for local development (see docs/docker-compose.md):
 ```bash
 docker compose up -d --build --wait      # API at http://127.0.0.1:8080 a moment later, admin / Weavster-dev-1
 ```
+### Docker
+
+The shipped `Dockerfile` builds a distroless non-root image that runs the server on
+`0.0.0.0:8080`:
+
+```bash
+docker build -t weavster:latest .
+docker run --rm -p 127.0.0.1:8080:8080 weavster:latest
+```
+
+On first start the container prints a one-time `admin` password to its log (or set
+`WEAVSTER_BOOTSTRAP_ADMIN_PASSWORD`, see [Authentication](docs/authentication.md)).
+Verify it's up:
+
+```bash
+docker logs <container>   # read the one-time admin password
+curl -s -u 'admin:PASSWORD' -H 'X-Weavster-CSRF: 1' http://localhost:8080/api/v1/system
+```
+
+The plain `docker run` image uses the in-memory store: flows, messages, and users are lost
+when the container stops. For a durable store, use the PostgreSQL setup above
+(see [docs/docker-compose.md](docs/docker-compose.md)) or pass `--config` with your own
+`store` settings. The image runs as the `nonroot` user, so no `WEAVSTER_ALLOW_ROOT=1`
+is needed.
 
 ## Layout
 
