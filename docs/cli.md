@@ -302,8 +302,9 @@ weavster server                                                  # defaults: 127
   apply (a memory store: nothing is kept after the server stops).
 - An address after the flags replaces `listen.address` from the file.
 - The server runs until `SIGINT` or `SIGTERM`, then drains in-flight messages for up to
-  `listen.shutdownTimeoutMs` and exits `0`. It refuses to run as root unless
-  `WEAVSTER_ALLOW_ROOT=1` is set.
+  `listen.shutdownTimeoutMs` and exits `0`. It refuses to run as root (uid 0) and exits `1`
+  before loading the configuration; run it as an unprivileged account or set
+  `WEAVSTER_ALLOW_ROOT=1` — see [Root accounts](server-config.md#root-accounts).
 
 ## Deprecated command names
 

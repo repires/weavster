@@ -333,5 +333,20 @@ These settings apply to the first-run `admin` password and to every login. See
 
 ## Root accounts
 
-The server refuses to run as `root`. Set the environment variable `WEAVSTER_ALLOW_ROOT=1` to
-override this.
+The server refuses to run as root (uid 0). At startup, before the configuration is loaded, it
+checks the effective uid: under a privileged account it prints
+`Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1`
+on stderr and exits `1` without listening. Create a dedicated unprivileged service account and
+run the server as that account; it needs read access to the configuration, TLS, and secret files
+you point it at, and write access to any files its flows touch.
+
+Set `WEAVSTER_ALLOW_ROOT=1` to override the refusal — for example in a container that starts as
+root. The override only silences this one check; nothing else changes, so treat it as a fallback,
+not a deployment shape: a compromised server running as root needs no privilege escalation to act
+as root. The repository's `Dockerfile` already avoids the question: its image
+(`gcr.io/distroless/static-debian12:nonroot`) runs as `nonroot` (uid 65532), so the guard passes
+with no override.
+
+Verify it: as root, `weavster server` prints the error above and exits `1` before loading the
+configuration; with `WEAVSTER_ALLOW_ROOT=1 weavster server`, or as the service account, it starts
+normally.

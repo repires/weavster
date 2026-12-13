@@ -79,6 +79,9 @@ docker run -d --name weavster -p 8443:8443 \
   denied`, and the server exits.
 - **Files flows read and write**: a file source or destination directory must be a volume the
   container's user (`nonroot`, uid 65532) can read and write.
+- **Root**: the image runs as `nonroot` (uid 65532), so the [root guard](server-config.md#root-accounts)
+  passes with no override. Running the image as root (`--user 0`) needs `WEAVSTER_ALLOW_ROOT=1`
+  in the environment.
 
 With Docker Compose, the same setup uses `secrets:` (mounted in `/run/secrets`) and volumes:
 
@@ -142,5 +145,6 @@ Then stop the new release and start the previous one:
   file) must be readable, and for a file source writable, by uid 65532, the image's non-root user.
 - **`weavster version` says `0.1.0` in an image you built**: pass `--build-arg VERSION=…` to
   `docker build`.
-- **The server refuses to start as root**: it runs as root only with `WEAVSTER_ALLOW_ROOT=1`.
-  Run it as its own user instead.
+- **The server refuses to start as root**: it exits `1` under a privileged account; run it as a
+  dedicated unprivileged account, or set `WEAVSTER_ALLOW_ROOT=1` to override — see
+  [Root accounts](server-config.md#root-accounts).

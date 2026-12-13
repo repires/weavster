@@ -149,7 +149,7 @@ a usage error).
 | `Error: store: postgres: giving up after N attempts: …` | The database cannot be reached: check the host, port, credentials, and `sslmode` in the connection string |
 | `Error: store: state: the database schema is at version N (written by weavster X), newer than this release supports (M): …` | A newer release upgraded the database (`written by an unknown weavster release` when it did not record its version): run that release, or [restore](#restore-the-database) a backup taken before the upgrade |
 | `Error: tls: open …: no such file or directory` | A path in `tls.certFile` or `tls.keyFile` is wrong (`permission denied` instead of `no such file or directory`: the server's account cannot read it) |
-| `Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1` | Run the server as an unprivileged account |
+| `Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1` | Run the server as an unprivileged account, or set `WEAVSTER_ALLOW_ROOT=1` to override (see [Root accounts](server-config.md#root-accounts)) |
 
 When the server runs but messages do not arrive:
 
