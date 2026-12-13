@@ -69,6 +69,9 @@ func (s *HTTPSink) Write(ctx context.Context, m Message) error {
 // MaxResponseBytes is the largest reply WriteResponse returns.
 const MaxResponseBytes = 1 << 20
 
+// MaxRequestBytes is the largest request body HTTPSource accepts.
+const MaxRequestBytes = 1 << 20
+
 // Reply is the response to a successful HTTP delivery.
 type Reply struct {
 	Body        []byte
@@ -152,7 +155,11 @@ func (s *HTTPSource) Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		body, err := io.ReadAll(r.Body)
+		body, err := io.ReadAll(io.LimitReader(r.Body, MaxRequestBytes+1))
+		if err == nil && len(body) > MaxRequestBytes {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

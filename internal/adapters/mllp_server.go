@@ -209,15 +209,20 @@ func readFramed(r *bufio.Reader, max int, f MLLPFraming) ([]byte, error) {
 	var frame []byte
 	tooLarge := false
 	add := func(p []byte) {
-		if !tooLarge && len(frame)+len(p) > max {
+		if tooLarge {
+			return
+		}
+		if len(frame)+len(p) > max {
 			tooLarge = true
-			frame = append(frame, p...)
+			// Only the head is returned on overflow; never grow past it.
+			if remaining := maxFrameHead - len(frame); remaining > 0 {
+				frame = append(frame, p[:min(remaining, len(p))]...)
+			}
 			if i := bytes.IndexAny(frame, "\r\n"); i >= 0 {
 				frame = frame[:i]
 			}
 			frame = frame[:min(len(frame), maxFrameHead):min(len(frame), maxFrameHead)]
-		}
-		if !tooLarge {
+		} else {
 			frame = append(frame, p...)
 		}
 	}

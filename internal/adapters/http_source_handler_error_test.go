@@ -33,6 +33,24 @@ func TestHTTPSourceHandlerRejectsUnreadableBody(t *testing.T) {
 	}
 }
 
+func TestHTTPSourceHandlerRejectsOversizeBody(t *testing.T) {
+	src := NewHTTPSource("/messages")
+	defer func() { _ = src.Close() }()
+
+	body := strings.Repeat("x", MaxRequestBytes+1)
+	req := httptest.NewRequest(http.MethodPost, "/messages", strings.NewReader(body))
+	rec := httptest.NewRecorder()
+
+	src.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusRequestEntityTooLarge)
+	}
+	if len(src.ch) != 0 {
+		t.Errorf("oversize body enqueued %d messages, want 0", len(src.ch))
+	}
+}
+
 func TestHTTPSourceHandlerRejectsCancelledRequestWhenBufferFull(t *testing.T) {
 	src := NewHTTPSource("/messages")
 	defer func() { _ = src.Close() }()
