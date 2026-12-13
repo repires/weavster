@@ -209,14 +209,14 @@ paths:
         required: true
         content:
           application/json:
-            example: {"id": "adt", "name": "ADT inbound", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}
-            schema: {type: object, description: "A flow definition (agent-docs/schemas/flow.schema.json)"}
+            example: {"id": "adt", "name": "ADT inbound", "sourceType": "http", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}
+            schema: {$ref: "#/components/schemas/Flow"}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "201":
           content: {application/json: {schema: {$ref: "#/components/schemas/Flow"}}}
           headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}
-          description: Created.
+          description: Flow created, undeployed.
         "400":
           headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}
           description: The definition is invalid (schema, transform, destinations, or dependencies).
@@ -229,10 +229,8 @@ paths:
         required: true
         content:
           application/json:
-            example: {"flows": [{"id": "adt", "name": "ADT inbound", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}]}
-            schema:
-              type: object
-              description: "{flows: [flow definitions]}; no other top-level field"
+            example: {"flows": [{"id": "adt", "name": "ADT inbound", "sourceType": "http", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}]}
+            schema: {$ref: "#/components/schemas/FlowsBulkRequest"}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200":
@@ -278,8 +276,8 @@ paths:
         required: true
         content:
           application/json:
-            example: {"id": "adt", "name": "ADT inbound", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}
-            schema: {type: object}
+            example: {"id": "adt", "name": "ADT inbound", "sourceType": "http", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}
+            schema: {$ref: "#/components/schemas/Flow"}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The updated flow, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}, content: {application/json: {schema: {$ref: "#/components/schemas/Flow"}}}}
@@ -390,7 +388,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object}
+            schema: {$ref: "#/components/schemas/FlowBundle"}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: "{created: [ids], updated: [ids]}", headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}, content: {application/json: {schema: {$ref: "#/components/schemas/FlowImportResult"}}}}
@@ -716,7 +714,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json: {schema: {type: object}, example: {"region": "eu"}}
+          application/json: {schema: {$ref: "#/components/schemas/ItemMap"}, example: {"region": "eu"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The new set, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}, content: {application/json: {schema: {$ref: "#/components/schemas/ItemMap"}}}}
@@ -760,7 +758,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json: {schema: {type: object}}
+          application/json: {schema: {$ref: "#/components/schemas/ItemMap"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The new set, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}, content: {application/json: {schema: {$ref: "#/components/schemas/ItemMap"}}}}
@@ -804,7 +802,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json: {schema: {type: object}}
+          application/json: {schema: {$ref: "#/components/schemas/ItemMap"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The new set, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}, content: {application/json: {schema: {$ref: "#/components/schemas/ItemMap"}}}}
@@ -844,7 +842,7 @@ paths:
         required: true
         content:
           application/yaml: {schema: {type: string}}
-          application/json: {schema: {type: object}}
+          application/json: {schema: {$ref: "#/components/schemas/ConfigBundle"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: "Valid: {valid: true, counts}", content: {application/json: {schema: {$ref: "#/components/schemas/ConfigValidation"}}}, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
@@ -861,10 +859,10 @@ paths:
         required: true
         content:
           application/yaml: {schema: {type: string}}
-          application/json: {schema: {type: object}}
+          application/json: {schema: {$ref: "#/components/schemas/ConfigBundle"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
-        "200": {description: "{applied, plan}", content: {application/json: {schema: {type: object, properties: {applied: {type: boolean}, plan: {$ref: "#/components/schemas/ConfigPlan"}}}, example: {"applied": true, "plan": {"fingerprint": "3f9b1c7e0d4a2f6b8c5e1a9d7b3f0c2e4a6d8b1f3c5e7a9b0d2f4c6e8a1b3d5f", "added": ["script/deploy"], "updated": [], "removed": [], "unchanged": 7, "changes": [{"key": "script/deploy", "action": "add", "after": "log()"}], "text": "+ script/deploy\n1 to add, 0 to change, 0 to remove, 7 unchanged\n"}}}}, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
+        "200": {description: "Applied result with its plan", content: {application/json: {schema: {$ref: "#/components/schemas/ConfigApplyResult"}}}, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
         "400": {description: "Missing fingerprint, a bad parameter, or an invalid document", headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
         "409": {description: "The plan is stale, or a change failed because of the configuration (every applied change was rolled back)", headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
         "413": {description: "Document larger than 50 MiB", headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
@@ -876,7 +874,7 @@ paths:
         required: true
         content:
           application/yaml: {schema: {type: string}}
-          application/json: {schema: {type: object}}
+          application/json: {schema: {$ref: "#/components/schemas/ConfigBundle"}}
       responses:
         default: {$ref: "#/components/responses/Error"}
         "200": {description: "The plan", content: {application/json: {schema: {$ref: "#/components/schemas/ConfigPlan"}}}, headers: {Weavster-API-Version: {$ref: "#/components/headers/WeavsterAPIVersion"}}}
@@ -1756,6 +1754,13 @@ components:
       properties:
         version: {type: integer}
         flows: {type: array, items: {$ref: "#/components/schemas/Flow"}}
+    FlowsBulkRequest:
+      example: {"flows": [{"id": "adt", "name": "ADT inbound", "sourceType": "http", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}]}]}
+      type: object
+      required: [flows]
+      additionalProperties: false
+      properties:
+        flows: {type: array, items: {$ref: "#/components/schemas/Flow"}}
     FlowImportResult:
       example: {"created": ["lab"], "updated": ["adt"]}
       type: object
@@ -2004,6 +2009,13 @@ components:
             scripts: {type: integer}
             configmap: {type: integer}
             settings: {type: integer}
+    ConfigApplyResult:
+      example: {"applied": true, "plan": {"fingerprint": "3f9b1c7e0d4a2f6b8c5e1a9d7b3f0c2e4a6d8b1f3c5e7a9b0d2f4c6e8a1b3d5f", "added": ["script/deploy"], "updated": [], "removed": [], "unchanged": 7, "changes": [{"key": "script/deploy", "action": "add", "after": "log()"}], "text": "+ script/deploy\n1 to add, 0 to change, 0 to remove, 7 unchanged\n"}}
+      type: object
+      required: [applied, plan]
+      properties:
+        applied: {type: boolean}
+        plan: {$ref: "#/components/schemas/ConfigPlan"}
     ConfigBundle:
       example: {"format": "weavster-config-v1", "flows": [{"id": "adt", "name": "ADT inbound", "sourceType": "http", "enabled": true, "destinations": [{"name": "ehr", "type": "http", "url": "https://ehr.example.com/in"}, {"name": "archive", "type": "file", "dir": "/var/lib/weavster/out/adt"}]}], "alerts": [{"id": "errors", "name": "Errors on ADT", "enabled": true, "trigger": {"events": ["message.errored", "message.dead-lettered"], "flows": ["adt"]}, "actions": [{"type": "email", "to": ["ops@example.com"]}]}], "snippets": [], "snippetLibraries": [], "scripts": {"deploy": "log()"}, "settings": {"retention": {"days": 30}}}
       type: object
