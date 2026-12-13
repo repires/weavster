@@ -176,6 +176,7 @@ All notable changes to this project are documented here, following
 - The synthetic `admit` flow that the server seeded at startup; a new server starts with no flows (#151).
 - `store.dialect: sqlite` and `paths.dataDir` as server settings (#365, D-55): the durable server store is PostgreSQL. A configuration that still uses them stops the server with `store.dialect sqlite is no longer supported: use postgres for a durable store, or memory` (or `field paths not found`). Database sources and destinations can still use SQLite files. Tests that restart the server now run in the `postgres` CI job; without `WEAVSTER_TEST_POSTGRES_DSN` they are skipped or end before the restart.
 - The hard-coded `admin`/`admin123!` seed user in the composition root. It never passed the default password policy, and a relaxed `auth.passwordPolicy` would have created it (#147).
+- Removed the nonexistent `make fixtures` target reference from `docs/agent-onboarding.md`; the repository has no `Makefile` (#114).
 
 ### Fixed
 
