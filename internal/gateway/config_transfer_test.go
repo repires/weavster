@@ -72,24 +72,24 @@ func TestConfigTransferHandlers(t *testing.T) {
 				c := ports()
 				c.Alerts = &memAlerts{alerts: map[string]Alert{"errors": {ID: "errors"}}}
 				return c
-			}, http.StatusConflict, "alert errors"},
+			}, http.StatusConflict, "already exist: alert errors (use force=true to replace them)"},
 		{"snippet conflict", http.MethodPost, "/api/v1/config/import", `{"format":"weavster-config-v1","snippets":[{"name":"s"}]}`,
 			func() Config {
 				c := ports()
 				c.Snippets = &memSnippets{snippets: map[string]Snippet{"s": {Name: "s"}}, libraries: map[string]SnippetLibrary{}}
 				return c
-			}, http.StatusConflict, "snippet s"},
+			}, http.StatusConflict, "already exist: snippet s (use force=true to replace them)"},
 		{"library conflict", http.MethodPost, "/api/v1/config/import", `{"format":"weavster-config-v1","snippetLibraries":[{"name":"l"}]}`,
 			func() Config {
 				c := ports()
 				c.Snippets = &memSnippets{snippets: map[string]Snippet{}, libraries: map[string]SnippetLibrary{"l": {Name: "l"}}}
 				return c
-			}, http.StatusConflict, "library l"},
-		{"alert conflict lookup fails", http.MethodPost, "/api/v1/config/import", doc,
+			}, http.StatusConflict, "already exist: library l (use force=true to replace them)"},
+		{"alert list fails", http.MethodPost, "/api/v1/config/import", `{"format":"weavster-config-v1","alerts":[` + validAlert + `]}`,
 			func() Config { c := ports(); c.Alerts = &memAlerts{fail: true}; return c }, http.StatusInternalServerError, "internal error"},
-		{"snippet conflict lookup fails", http.MethodPost, "/api/v1/config/import", doc,
+		{"snippet list fails", http.MethodPost, "/api/v1/config/import", `{"format":"weavster-config-v1","snippets":[{"name":"s"}]}`,
 			func() Config { c := ports(); c.Snippets = &memSnippets{fail: true}; return c }, http.StatusInternalServerError, "internal error"},
-		{"library conflict lookup fails", http.MethodPost, "/api/v1/config/import", doc,
+		{"library list fails", http.MethodPost, "/api/v1/config/import", `{"format":"weavster-config-v1","snippetLibraries":[{"name":"l"}]}`,
 			func() Config { c := ports(); c.Snippets = &failingLibraryList{memSnippets{}}; return c }, http.StatusInternalServerError, "internal error"},
 		{"flow import conflict", http.MethodPost, "/api/v1/config/import?force=true", doc,
 			func() Config {
