@@ -28,7 +28,7 @@ go build -o bin/weavster ./cmd/weavster
 
 ```bash
 go build -o bin/weavster ./cmd/weavster    # local build
-weavster server 0.0.0.0:8080               # start the server
+weavster server 127.0.0.1:8080               # start the server
 weavster test --format junit --output artifacts/
 ```
 
