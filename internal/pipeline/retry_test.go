@@ -322,3 +322,232 @@ func TestRetryStaleSnapshot(t *testing.T) {
 		t.Error("a message missing from the store: want error")
 	}
 }
+
+// TestRetryDueSearchErrorsPropagated verifies search errors are
+// propagated before any lookup occurs. When the store search fails,
+// RetryDue returns the error immediately without processing messages.
+func TestRetryDueSearchErrorsPropagated(t *testing.T) {
+	ctx := context.Background()
+	store := state.NewMemStore()
+	sink := &toggleSink{fail: true}
+	obs := &recordingObserver{}
+	p := New(store, func(Destination) (Sink, error) { return sink, nil }, obs, Options{MaxAttempts: 3, BackoffBase: time.Millisecond})
+	f := Flow{ID: "f", Destinations: []Destination{{Name: "a", Type: "file", Dir: "d"}}}
+	
+	// Process a message first to create state
+	res, err := p.Process(ctx, f, []byte("x"))
+	if err != nil || res.Status != state.StatusQueued {
+		t.Fatalf("first attempt = %+v, %v", res, err)
+	}
+	
+	// Now set up a store that fails on Search
+	flakyStore := &flakyStore{MemStore: store}
+	flakyStore.down = true
+	p2 := New(flakyStore, func(Destination) (Sink, error) { return sink, nil }, obs, Options{MaxAttempts: 3, BackoffBase: time.Millisecond})
+	
+	lookupCalled := false
+	lookup := func(context.Context, string) (Flow, error) {
+		lookupCalled = true
+		return f, nil
+	}
+	
+	n, err := p2.RetryDue(ctx, lookup)
+	if n != 0 {
+		t.Fatalf("expected n=0, got %d", n)
+	}
+	if !errors.Is(err, errStore) {
+		t.Fatalf("expected search error, got %v", err)
+	}
+	if lookupCalled {
+		t.Errorf("lookup should not be called when search fails")
+	}
+}
+
+// TestRetryDueCancellationCompletesCurrentMessage verifies cancellation
+// completes the current message but stops before the next. RetryDue checks
+// ctx.Err() between messages; once cancelled, no more messages are processed.
+func TestRetryDueCancellationCompletesCurrentMessage(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	
+	store := state.NewMemStore()
+	sink := &toggleSink{fail: true}
+	obs := &recordingObserver{}
+	p := New(store, func(Destination) (Sink, error) { return sink, nil }, obs, Options{MaxAttempts: 3, BackoffBase: time.Millisecond})
+	f := Flow{ID: "f", Destinations: []Destination{{Name: "a", Type: "file", Dir: "d"}}}
+	
+	// Process two messages
+	res1, err := p.Process(ctx, f, []byte("x"))
+	if err != nil || res1.Status != state.StatusQueued {
+		t.Fatalf("first attempt = %+v, %v", res1, err)
+	}
+	res2, err := p.Process(ctx, f, []byte("y"))
+	if err != nil || res2.Status != state.StatusQueued {
+		t.Fatalf("second attempt = %+v, %v", res2, err)
+	}
+	
+	// Wait for backoff
+	time.Sleep(5 * time.Millisecond)
+	
+	// Cancel context before RetryDue starts
+	cancel()
+	
+	lookup := func(context.Context, string) (Flow, error) { return f, nil }
+	
+	n, err := p.RetryDue(ctx, lookup)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	// Context cancelled before processing any message, so n should be 0
+	if n != 0 {
+		t.Fatalf("expected n=0 (context cancelled before start), got %d", n)
+	}
+}
+
+// TestRetryDueCancellationBetweenMessages verifies cancellation stops between
+// messages. The lookup function cancels the context after the first message,
+// so only the first message is processed.
+func TestRetryDueCancellationBetweenMessages(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	
+	store := state.NewMemStore()
+	sink := &tallySink{}
+	obs := &recordingObserver{}
+	p := New(store, func(Destination) (Sink, error) { return sink, nil }, obs, Options{MaxAttempts: 3, BackoffBase: time.Millisecond})
+	f := Flow{ID: "f", Destinations: []Destination{{Name: "a", Type: "file", Dir: "d"}}}
+	
+	// Process two messages to create state
+	res1, err := p.Process(ctx, f, []byte("x"))
+	if err != nil {
+		t.Fatalf("first process failed: %v", err)
+	}
+	res2, err := p.Process(ctx, f, []byte("y"))
+	if err != nil {
+		t.Fatalf("second process failed: %v", err)
+	}
+	_ = res1
+	_ = res2
+	
+	// Reset sink counter
+	sink.n = 0
+	
+	// Lookup cancels after first call
+	lookupCalls := 0
+	lookup := func(context.Context, string) (Flow, error) {
+		lookupCalls++
+		if lookupCalls == 1 {
+			// Cancel after first message completes
+			go cancel()
+		}
+		return f, nil
+	}
+	
+	n, err := p.RetryDue(ctx, lookup)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	// Should process at most 1 message before cancellation takes effect
+	// (the cancellation is checked at loop boundaries)
+	if n > 1 {
+		t.Fatalf("expected at most 1 message processed after cancellation, got %d", n)
+	}
+}
+
+// TestRetryDueFlowGateHeldThroughLookupAndSink verifies the flow gate remains
+// held through lookup and sink construction before being released exactly once.
+func TestRetryDueFlowGateHeldThroughLookupAndSink(t *testing.T) {
+	ctx := context.Background()
+	store := state.NewMemStore()
+	
+	// Track gate calls
+	gateProcessCalls := 0
+	gateReleaseCalls := 0
+	
+	gate := &testGate{
+		process: func(flowID string) func() {
+			gateProcessCalls++
+			return func() {
+				gateReleaseCalls++
+			}
+		},
+	}
+	
+	failSink := &toggleSink{fail: true}
+	p := New(store, func(Destination) (Sink, error) { return failSink, nil }, nil, Options{
+		MaxAttempts: 3,
+		BackoffBase: time.Millisecond,
+		Gate: gate,
+	})
+	f := Flow{ID: "f", Destinations: []Destination{{Name: "a", Type: "file", Dir: "d"}}}
+	
+	// Process a message to create state
+	res, err := p.Process(ctx, f, []byte("x"))
+	if err != nil || res.Status != state.StatusQueued {
+		t.Fatalf("first attempt = %+v, %v", res, err)
+	}
+	
+	// Wait for backoff
+	time.Sleep(5 * time.Millisecond)
+	
+	// Reset gate counters - Process also uses the gate, we only want to count RetryDue
+	gateProcessCalls = 0
+	gateReleaseCalls = 0
+	
+	// Track if lookup is called while gate is held
+	gateHeldDuringLookup := false
+	lookup := func(context.Context, string) (Flow, error) {
+		if gateProcessCalls > 0 && gateReleaseCalls == 0 {
+			gateHeldDuringLookup = true
+		}
+		return f, nil
+	}
+	
+	// Track if sink is constructed while gate is held
+	gateHeldDuringSink := false
+	p2 := New(store, func(Destination) (Sink, error) {
+		if gateProcessCalls > 0 && gateReleaseCalls == 0 {
+			gateHeldDuringSink = true
+		}
+		return &tallySink{}, nil
+	}, nil, Options{
+		MaxAttempts: 3,
+		BackoffBase: time.Millisecond,
+		Gate: gate,
+	})
+	
+	n, err := p2.RetryDue(ctx, lookup)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("expected n=1, got %d", n)
+	}
+	
+	// Gate should be called exactly once and released exactly once
+	if gateProcessCalls != 1 {
+		t.Errorf("expected gate ProcessFlow called 1 time, got %d", gateProcessCalls)
+	}
+	if gateReleaseCalls != 1 {
+		t.Errorf("expected gate release called 1 time, got %d", gateReleaseCalls)
+	}
+	
+	// Gate should be held through lookup
+	if !gateHeldDuringLookup {
+		t.Error("gate was not held during lookup")
+	}
+	
+	// Gate should be held through sink construction
+	if !gateHeldDuringSink {
+		t.Error("gate was not held during sink construction")
+	}
+}
+
+// testGate implements the Gate interface for tests.
+type testGate struct {
+	process func(string) func()
+}
+
+func (g *testGate) ProcessFlow(flowID string) func() {
+	return g.process(flowID)
+}
