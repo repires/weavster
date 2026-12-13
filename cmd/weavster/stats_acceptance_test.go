@@ -150,7 +150,10 @@ func TestDeleteWaitsForInFlightIngest(t *testing.T) {
 	deleted := make(chan error, 1)
 	go func() { deleted <- flows.Delete(ctx, "f") }()
 	select {
-	case <-deleted:
+	case err := <-deleted:
+		if err != nil {
+			t.Fatal(err)
+		}
 		t.Fatal("delete completed while a message was still being processed")
 	case <-time.After(50 * time.Millisecond):
 	}
