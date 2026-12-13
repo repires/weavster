@@ -333,5 +333,90 @@ These settings apply to the first-run `admin` password and to every login. See
 
 ## Root accounts
 
-The server refuses to run as `root`. Set the environment variable `WEAVSTER_ALLOW_ROOT=1` to
-override this.
+Weavster refuses to start under a privileged OS account (effective UID 0) unless the
+`WEAVSTER_ALLOW_ROOT` environment variable is exactly `1`.
+
+### Purpose
+
+Running long-lived services as root is a security anti-pattern:
+
+- A compromise in the application or its dependencies grants full host access.
+- Container isolation (user namespaces, seccomp, capabilities, read-only rootfs) is
+  undermined when the process inside already runs as UID 0.
+- Host filesystem exposure via mounts or symlinks becomes easier to exploit.
+
+The server accepts messages, reads and writes files named by flows, opens database
+connections, and reads secret files. The guard keeps a default non-root posture so
+each deployment consciously chooses an unprivileged service account.
+
+### Behavior
+
+Startup checks the effective UID before the configuration file is read or any port
+is bound. If `euid == 0` and `WEAVSTER_ALLOW_ROOT` is not exactly `1`, it prints one
+line to stderr and exits with code `1`:
+
+```text
+Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1
+```
+
+If `euid == 0` and `WEAVSTER_ALLOW_ROOT=1`, startup proceeds with no special warning.
+The variable does not drop privileges, create accounts, or adjust file ownership; files
+the server writes stay owned by root, and ports below 1024 remain bindable.
+
+### Recommended deployment
+
+Run the server as a dedicated non-root service account that owns only its data,
+secret, and configuration directories.
+
+For a VM or bare-metal install, create a dedicated user and start the service as
+that user. For example, a systemd unit with `User=weavster` (and
+`Group=weavster`) running
+`ExecStart=/usr/local/bin/weavster server --config /etc/weavster/weavster.yaml`.
+
+The published container image already runs as `nonroot` (uid `65532`), so the
+default container deployment needs no override:
+
+```bash
+docker run --rm ghcr.io/weavster-dev/weavster:latest id
+uid=65532(nonroot) gid=65532(nonroot) groups=65532(nonroot)
+```
+
+### Security trade-off of the override
+
+`WEAVSTER_ALLOW_ROOT=1` bypasses the guard for intentional, constrained exceptions
+only — for example, a throwaway local container or a tightly isolated development
+host where a separate account is not practical. It is not a general deployment
+default.
+
+Bypassing the guard:
+
+- Gives a flaw in message processing, or in a flow's file or database access,
+  root's reach over the host.
+- Defeats `runAsNonRoot` intent in container and Kubernetes deployments if the
+  variable is passed through.
+- Makes audit trails less meaningful, since root actions are indistinguishable
+  from legitimate administrative activity.
+
+If you must use the override, document the justification, scope it to the specific
+environment, and plan to remove it.
+
+### Verification examples
+
+Refusal as root without the override (exit code `1`):
+
+```bash
+$ weavster server 127.0.0.1:8080
+Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1
+```
+
+Success with the override (constrained cases only):
+
+```bash
+$ WEAVSTER_ALLOW_ROOT=1 weavster server 127.0.0.1:8080
+```
+
+Success as a non-root user, with no variable set (recommended):
+
+```bash
+$ su -s /bin/sh -c '/usr/local/bin/weavster server 127.0.0.1:8080' weavster
+```
