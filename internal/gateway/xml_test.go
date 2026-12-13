@@ -45,7 +45,7 @@ func TestPrefersXML(t *testing.T) {
 		{"application/json;q=0.5, application/xml", true},
 		{"application/xml;q=0, */*", false},
 		{"*/*;q=0.1, text/xml", true},
-		{"application/xml, */*", false}, // JSON matches */* at the same quality
+		{"application/xml, */*", false},                                               // JSON matches */* at the same quality
 		{"text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8", false}, // a browser
 		{"application/xml;q=0.9, */*;q=0.8", true},
 		{"application/json;q=0.1, */*, application/xml;q=0.5", false}, // */* does not raise JSON above 0.1, but XML is not top
