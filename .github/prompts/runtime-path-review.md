@@ -29,12 +29,11 @@ Guide contributors using an AI assistant to review a request or code path end-to
 5. Note any place where the documentation or a test claims behavior the code does not have
 
 ## Validation commands
-Run the tests that exercise this path (from `AGENTS.md`):
+Run the tests that exercise this path (from `AGENTS.md`), narrow to affected packages while iterating, then full gate before commit:
 
 ```bash
-go test ./... 
-# narrow to affected packages as needed, e.g.:
-# go test ./internal/<pkg>/...
+go test -race ./internal/<pkg>/...  # narrow while iterating
+go test -race ./...                 # full gate in AGENTS.md
 ```
 
 ## Expected output
