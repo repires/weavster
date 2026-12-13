@@ -20,7 +20,6 @@ Get the server running locally in under 5 minutes.
 **Prerequisites:** Go `>= 1.22` and `git`.
 
 ```bash
-git clone https://github.com/weavster-dev/weavster.git
 cd weavster
 go build -o bin/weavster ./cmd/weavster
 ./bin/weavster server 127.0.0.1:8080
@@ -28,6 +27,13 @@ go build -o bin/weavster ./cmd/weavster
 
 On first start the server prints a one-time `admin` password to stderr (or set
 `WEAVSTER_BOOTSTRAP_ADMIN_PASSWORD`, see [Authentication](docs/authentication.md)).
+
+Run the server as a dedicated non-root account. `weavster server` refuses to run as
+root (effective UID `0`), exits `1`, and prints `Error: refusing to run under a
+privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1`.
+`WEAVSTER_ALLOW_ROOT=1` (exactly `1`) overrides the refusal for that one process only;
+set it in a single throwaway development command, never in a service definition or shell
+profile. See [Root accounts](docs/server-config.md#root-accounts).
 
 > **Warning:** plain HTTP sends credentials in cleartext. Keep the cleartext listener on
 > `127.0.0.1` and use an HTTPS listener (`listen.tlsAddress`, see

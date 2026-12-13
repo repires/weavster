@@ -44,6 +44,13 @@ GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build ./cmd/weavster
 ## Hard rules
 
 - **No CGo.** `import "C"` is a build failure.
+- **Privileged-run guard.** `weavster server` refuses to run as root (effective UID `0`)
+  and exits `1` with `Error: refusing to run under a privileged OS account; use a
+  dedicated service account or set WEAVSTER_ALLOW_ROOT=1`. Run the server as a dedicated
+  unprivileged account. `WEAVSTER_ALLOW_ROOT=1` (exactly `1`) overrides the refusal for
+  one process only — set it in the single command's environment for throwaway development,
+  never in a service definition or shell profile, and never for a production server.
+  See [Root accounts](docs/server-config.md#root-accounts).
 - **Hexagonal (ports & adapters).** Components depend only on Go interfaces (ports),
   never another component's concrete type. Interface definitions live in the consuming package.
 - **Layout.** `cmd/weavster` (entrypoint) · `internal/<module>` (private) · `pkg/` (exported libs only).

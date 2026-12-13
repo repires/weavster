@@ -333,5 +333,39 @@ These settings apply to the first-run `admin` password and to every login. See
 
 ## Root accounts
 
-The server refuses to run as `root`. Set the environment variable `WEAVSTER_ALLOW_ROOT=1` to
-override this.
+`weavster server` refuses to run with an effective user ID of `0` (root). The check runs
+after the flags are parsed and before the configuration, store, or listeners are touched,
+and the server exits `1` with:
+
+```text
+Error: refusing to run under a privileged OS account; use a dedicated service account or set WEAVSTER_ALLOW_ROOT=1
+```
+
+No other subcommand is checked: the client, `weavster test`, and `weavster version` run as
+root without the override. Flag errors (exit `2`) are reported before this check.
+
+Run the server as a dedicated, unprivileged account instead. Give that account its own
+data and secrets directories, and start the server as that account (a service `User=`, or
+`sudo -u weavster weavster server ...` for a quick start). The `nonroot` container image
+already runs as the unprivileged `nonroot` user, so containers are not affected.
+
+`WEAVSTER_ALLOW_ROOT=1` overrides the refusal for that one process. The value must be
+exactly `1`; any other value (`true`, `yes`, empty) does not override it. Set it in the
+environment of the single command, not in a service definition or a shell profile, so it
+cannot leak into a long-running production process by accident:
+
+```bash
+id -u   # 0 means root: switch to a non-root account, or use the override below
+
+# Refused (run as root, no override): exits 1 with the message above.
+weavster server 127.0.0.1:8080
+
+# Allowed for this one run (root shell, throwaway development only):
+WEAVSTER_ALLOW_ROOT=1 weavster server 127.0.0.1:8080
+```
+
+Use the override only briefly, on a machine you control, where creating an account is not
+practical — a disposable development container or VM. Do not use it for a production or
+long-running server: a root process that is compromised owns the host, and the server reads
+secrets and writes message data. If you find `WEAVSTER_ALLOW_ROOT` set in a service you did
+not start for a test, remove it and restart the server as its service account.
