@@ -1,0 +1,38 @@
+---
+description: Weavster project conventions — canonical rules in AGENTS.md
+alwaysApply: true
+---
+
+# Weavster conventions
+
+Canonical rules live in [AGENTS.md](../../AGENTS.md) and
+[CONTRIBUTING.md](../../CONTRIBUTING.md) in the repo root. This file only
+repeats the stable points Cursor needs without opening them. If anything
+here disagrees with those files, they win — surface the conflict instead of
+resolving it silently.
+
+- **Go 1.22, no CGo.** One static binary cross-compiles to `linux/amd64`,
+  `linux/arm64` and `darwin/arm64`; `import "C"` fails the build.
+- **Hexagonal boundaries.** A component depends only on a Go interface
+  (port) defined in the consuming package, never on another component's
+  concrete type. Layout: `cmd/weavster` (entrypoint), `internal/<module>`
+  (private), `pkg/` (exported libraries only).
+- **Gates before a change is done:** `gofmt -l .` prints nothing,
+  `go vet ./...` passes, `golangci-lint run` passes (fix findings, don't
+  `//nolint` them away), `go test -race ./...` passes.
+- **Tests** use the Go `testing` package, table-driven, and never require
+  PostgreSQL: use the in-memory store or SQLite `:memory:`. Restart tests
+  need PostgreSQL and run only when `WEAVSTER_TEST_POSTGRES_DSN` is set.
+- **Generated contracts:** edit the embedded source
+  (`internal/gateway/openapi.yaml`, `internal/flowdef/flow.schema.json`),
+  then run `go generate ./...` so the copies in `agent-docs/` match. A new
+  API route goes in `openapi.yaml`; a new CLI command needs a golden case.
+- **Docs and changelog:** user docs in `docs/` describe how to use the tool,
+  not how the code is structured, and land with the behavior change. Add a
+  `CHANGELOG.md` entry under `[Unreleased]`; `README.md` describes what
+  exists now, never aspirational content.
+- **Safety:** never add real credentials, secrets, or PHI fixtures —
+  synthetic test data only. Don't call a package-only capability runtime
+  behavior until you've traced it through `cmd/weavster` composition.
+- **Simplicity first:** minimum code that solves the problem, surgical
+  edits matching existing style, no speculative abstractions.
