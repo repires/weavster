@@ -54,7 +54,7 @@ GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build ./cmd/weavster
 
 ## Development workflow
 
-1. Open an issue (or pick an existing one) — use the issue templates.
+1. Open an issue (or pick an existing one) — use the **Bug report** template (`.github/ISSUE_TEMPLATE/bug_report.yml`), the **Feature request** template (`.github/ISSUE_TEMPLATE/feature_request.yml`), or the **Configuration question** template (`.github/ISSUE_TEMPLATE/config.yml`).
 2. Create a branch from `main`.
 3. Make the change; keep it minimal and focused.
 4. Run the full gate before opening a PR:
