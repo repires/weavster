@@ -178,6 +178,7 @@ All notable changes to this project are documented here, following
 - The hard-coded `admin`/`admin123!` seed user in the composition root. It never passed the default password policy, and a relaxed `auth.passwordPolicy` would have created it (#147).
 
 ### Fixed
+- Coverage gate workflow: add `fetch-depth: 0` to `actions/checkout@v4` step so Octocov badge push has full Git history and avoids "object not found" failures (#155).
 
 - Dependencies: `github.com/cloudflare/circl` v1.3.7 → v1.6.3, with `golang.org/x/crypto`, `x/sync`, `x/sys`, and `x/text` raised to the versions it needs. This clears advisories GO-2025-3754 and GO-2026-4550 (#187).
 - XML parsing no longer copies every namespace binding for each declaration (#313). A small document with many namespace declarations took memory and CPU quadratic in its size; scopes are now restored at each end tag.
