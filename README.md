@@ -16,6 +16,9 @@ Single static Go binary (no CGo, no external runtime).
 ## Quick Start
 
 Get the server running locally in under 5 minutes.
+Then follow the [Quick Start](docs/quick-start.md) tutorial: create a first flow, start it,
+send it a message, and check the transformed output. For the fuller tour, see
+[Getting started](docs/getting-started.md).
 
 **Prerequisites:** Go `>= 1.22` and `git`.
 

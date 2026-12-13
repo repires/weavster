@@ -1,0 +1,4 @@
+config apply "examples/quick-start/hello.yaml" first flow
+flow deploy quickstart
+flow start quickstart
+flow list

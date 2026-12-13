@@ -8,6 +8,7 @@ and send it a message that is transformed and delivered. You need Docker (with C
 git clone https://github.com/weavster-dev/weavster
 cd weavster
 ```
+For a minimal first-flow tutorial, see [Quick Start](quick-start.md).
 
 ## 1. Start the server
 
