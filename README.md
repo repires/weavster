@@ -51,8 +51,7 @@ Run the test suite to confirm a healthy checkout:
 go test -race ./...
 ```
 
-Full developer workflow and quality gates: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
+For a focused first-processed-message guide, see [First Processed Message](first-processed-message.md).
 ## What exists now
 
 The [support matrix](docs/support-matrix.md) is the authoritative, per-capability list. In short:

@@ -3,8 +3,7 @@
 Config-driven, message-oriented integration platform — a single static Go binary
 (no CGo, no external runtime).
 
-New here? [Getting started](getting-started.md) takes you from nothing to a processed message in
-about ten minutes.
+New here? [Getting started](getting-started.md) takes you from nothing to a processed message in about ten minutes. For a focused walkthrough, see [First Processed Message](first-processed-message.md).
 
 ## Reference
 
