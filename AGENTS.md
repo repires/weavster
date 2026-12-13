@@ -87,6 +87,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Each commit adds an entry to `CHANGELOG.md` under `[Unreleased]` (Added/Changed/Fixed/Removed).
 - `README.md` reflects what exists now — never aspirational. No roadmap/"coming soon" in the README.
 
+## Correction capture
+
+- `.claude/memory/README.md` defines the corrections log. When a change corrects an earlier assumption, claim, or documented rule, add an entry to `.claude/memory/corrections.md` in the same change.
+- Entries carry the fields in that README. Never put credentials, PHI, message content, or incident data in an entry.
+- Amend a superseded entry in place with a dated note. Do not delete entries or silently rewrite them.
+
 ## Coverage
 
 - Tests cover all acceptance criteria; every non-test package and the repository aggregate reach at least 90% unit-test statement coverage (enforced in CI by `scripts/check-coverage.sh` and octocov).
