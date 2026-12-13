@@ -163,7 +163,7 @@ func checkArtifacts(c *Config) []string {
 	for _, k := range sortedKeys(c.Settings) {
 		if c.Settings[k] == nil {
 			errs = append(errs, "settings."+k+": value must not be null")
-		} else if _, err := json.Marshal(c.Settings[k]); err != nil {
+		} else if err := isJSONCompatible(c.Settings[k]); err != nil {
 			errs = append(errs, "settings."+k+": not JSON-compatible (use string keys)")
 		}
 	}
@@ -208,4 +208,27 @@ func validateJSON(js []byte) error {
 		return err
 	}
 	return sch.Validate(v)
+}
+
+func isJSONCompatible(v any) error {
+	switch x := v.(type) {
+	case map[string]any:
+		for _, v2 := range x {
+			if err := isJSONCompatible(v2); err != nil {
+				return err
+			}
+		}
+		return nil
+	case []any:
+		for _, v2 := range x {
+			if err := isJSONCompatible(v2); err != nil {
+				return err
+			}
+		}
+		return nil
+	case string, bool, nil, int, int64, uint64, float32, float64:
+		return nil
+	default:
+		return fmt.Errorf("%T is not JSON-compatible", x)
+	}
 }
