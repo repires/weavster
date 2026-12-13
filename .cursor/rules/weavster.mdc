@@ -1,0 +1,63 @@
+---
+description: Weavster Go project conventions for Cursor
+alwaysApply: true
+---
+
+# Weavster
+
+Canonical rules live in `AGENTS.md` and `CONTRIBUTING.md` — follow those on
+conflict. This file only points Cursor at them; keep it short and update it
+when those files change.
+
+## Stack and boundaries
+
+- Go 1.22, single static binary, **no CGo** (`import "C"` is a build failure).
+  Must cross-compile with `CGO_ENABLED=0` to `linux/amd64`, `linux/arm64`,
+  and `darwin/arm64`.
+- Hexagonal (ports and adapters): depend only on the Go interface (port)
+  defined in the consuming package, never another component's concrete type.
+- Layout: `cmd/weavster` (entrypoint and composition root) ·
+  `internal/<module>` (private) · `pkg/` (exported libraries only).
+- Minimum code that solves the problem; surgical changes only. No speculative
+  abstractions, no unrelated refactors or reformatting.
+- Preserve API and auth boundaries: do not weaken authentication, CSRF,
+  permission checks, or documented error/status shapes without tests.
+
+## Gates
+
+```bash
+gofmt -l .            # MUST print nothing
+go vet ./...          # MUST pass clean
+golangci-lint run     # MUST pass (fix findings, don't //nolint)
+go test -race ./...   # MUST pass (focused package tests while iterating)
+```
+
+- Tests use the stdlib `testing` package, table-driven.
+- Unit and composed tests never require PostgreSQL: use the in-memory store
+  or SQLite `:memory:`. Server-restart tests need PostgreSQL only (D-55);
+  they run when `WEAVSTER_TEST_POSTGRES_DSN` is set and skip without it.
+
+## Contracts and docs
+
+- Published contracts are generated from embedded sources. Edit the source,
+  then run `go generate ./...` to refresh `agent-docs/`:
+  `internal/gateway/openapi.yaml` and `internal/flowdef/flow.schema.json`.
+  A new API route must be documented in `openapi.yaml`; a new CLI command
+  needs a golden case in `cmd/weavster`.
+- Behavior changes update tests and user-facing docs in the same change.
+  `docs/` explains how a user/operator uses the tool (CLI flags, config keys,
+  API shapes, UI workflows, adapter setup) with a concrete example and
+  expected output — never code structure or architecture.
+- Add a `CHANGELOG.md` entry under `[Unreleased]`. `README.md` reflects what
+  exists now — never aspirational content.
+
+## Privacy and safety
+
+- Never introduce real credentials, tokens, DSNs, keys, or PHI into code,
+  tests, fixtures, docs, or examples. Use synthetic placeholder values only;
+  secrets are supplied at runtime via environment or `secrets.dir`.
+- Log and audit output must stay redacted; check PHI redaction when touching
+  logging or audit paths.
+- Do not claim a package-only capability is runtime behavior. Trace the
+  wiring through the `cmd/weavster` composition root first: a package
+  existing does not mean the server or CLI exposes it.
