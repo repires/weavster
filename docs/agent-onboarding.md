@@ -90,7 +90,7 @@ Interface definitions live **in the consuming package** (Go idiom: "accept inter
   ```
 - **Flow-level tests** (end-user transform fixtures) run through the binary, never by hand-rolling fixtures in unit tests:
   ```bash
-  weavster test --format junit --output artifacts/
+  ./bin/weavster test --format junit --output artifacts/
   ```
 - **Table-driven tests** are the Go idiom — prefer them. WASM executors MUST have a `.wasm` fixture or a build step that compiles a TinyGo sample under a pinned toolchain (checked in or produced by `make fixtures`).
 - Any test that needs a database MUST use SQLite (in-memory `:memory:` or temp file) — **never require Postgres** for the test suite (constraint #3).

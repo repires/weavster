@@ -75,6 +75,24 @@ func docsPage(t *testing.T, name string) string {
 	return page
 }
 
+// TestDocsBuildCommandsUseBuiltBinary (#112): the contributor-facing
+// docs build to bin/weavster, so a runnable example must invoke that
+// path, not a bare weavster that only works with an install/PATH step.
+func TestDocsBuildCommandsUseBuiltBinary(t *testing.T) {
+	for _, name := range []string{"README.md", "CONTRIBUTING.md", "docs/agent-onboarding.md"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(b), "\n") {
+			trimmed := strings.TrimPrefix(strings.TrimSpace(line), "$ ")
+			if trimmed == "weavster" || strings.HasPrefix(trimmed, "weavster ") || strings.HasPrefix(trimmed, "weavster\t") {
+				t.Errorf("%s:%d: bare weavster command %q; use ./bin/weavster", name, i+1, trimmed)
+			}
+		}
+	}
+}
+
 // fields walks a type's fields by tag (json or yaml), through pointers,
 // slices, maps, and nested structs, calling visit with each field's path.
 func fields(typ reflect.Type, tag, prefix string, visit func(path string, leaf bool)) {
