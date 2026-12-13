@@ -290,3 +290,77 @@ func TestMLLPServerNoReply(t *testing.T) {
 		t.Errorf("a reply was sent (%d bytes)", n)
 	}
 }
+
+// timeoutError implements net.Error with Timeout() true.
+type timeoutError struct{}
+
+func (timeoutError) Error() string   { return "timeout" }
+func (timeoutError) Timeout() bool   { return true }
+func (timeoutError) Temporary() bool { return true }
+
+// fakeListener returns a timeout error once, then a pipe connection, then a permanent error.
+type fakeListener struct {
+	mu     sync.Mutex
+	calls  int
+	server net.Conn
+	client net.Conn
+}
+
+func (f *fakeListener) Accept() (net.Conn, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	switch f.calls {
+	case 1:
+		return nil, timeoutError{}
+	case 2:
+		return f.server, nil
+	default:
+		return nil, errors.New("permanent error")
+	}
+}
+
+func (f *fakeListener) Close() error { return nil }
+func (f *fakeListener) Addr() net.Addr {
+	return &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 0}
+}
+
+// TestMLLPServerAcceptLoopTimeout verifies that a transient accept timeout is
+// retried and the server continues serving connections.
+func TestMLLPServerAcceptLoopTimeout(t *testing.T) {
+	serverConn, clientConn := net.Pipe()
+	fl := &fakeListener{server: serverConn, client: clientConn}
+
+	srv := ServeMLLP(fl, func(frame []byte, _ error) []byte {
+		return append([]byte("ack "), frame...)
+	}, MLLPOptions{MaxFrame: 100, IdleTimeout: 5 * time.Second, FrameTimeout: 5 * time.Second})
+
+	// Send a framed message through the pipe
+	_, _ = clientConn.Write(MLLPFraming{}.wrap([]byte("hello")))
+	_ = clientConn.SetReadDeadline(time.Now().Add(5 * time.Second))
+
+	// Read the reply
+	r := bufio.NewReader(clientConn)
+	frame, err := readFramed(r, 1000, MLLPFraming{})
+	if err != nil {
+		t.Fatalf("read framed reply: %v", err)
+	}
+	if string(frame) != "ack hello" {
+		t.Errorf("reply = %q, want %q", string(frame), "ack hello")
+	}
+
+	// Close client; server should see connection closed and the listener
+	// returns a permanent error, causing accept loop to exit.
+	_ = clientConn.Close()
+
+	// Wait for server to finish (accept loop gets permanent error)
+	select {
+	case <-srv.Done():
+		// Good - server terminated after permanent error
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not terminate after permanent listener error")
+	}
+
+	// Cleanup
+	_ = srv.Close()
+}
