@@ -6,6 +6,8 @@ Config-driven, message-oriented integration platform — a single static Go bina
 New here? [Getting started](getting-started.md) takes you from nothing to a processed message in
 about ten minutes.
 
+[First processed message](first-processed-message.md) is a compact five-minute walkthrough.
+
 ## Reference
 
 - [Support matrix](support-matrix.md) — what the binary does today

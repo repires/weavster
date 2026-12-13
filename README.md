@@ -26,6 +26,9 @@ go build -o bin/weavster ./cmd/weavster
 ./bin/weavster server 127.0.0.1:8080
 ```
 
+For your first processed message in under ten minutes, follow the
+[First processed message](docs/first-processed-message.md) tutorial.
+
 On first start the server prints a one-time `admin` password to stderr (or set
 `WEAVSTER_BOOTSTRAP_ADMIN_PASSWORD`, see [Authentication](docs/authentication.md)).
 

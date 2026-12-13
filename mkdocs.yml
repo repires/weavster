@@ -11,6 +11,7 @@ edit_uri: edit/main/docs/
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - First Processed Message: first-processed-message.md
   - Install, Upgrade, Roll Back: install.md
   - Operations: operations.md
   - Support Matrix: support-matrix.md
