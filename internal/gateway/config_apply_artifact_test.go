@@ -50,7 +50,7 @@ func TestConfigApplyArtifactRejectsMalformedJSON(t *testing.T) {
 		Alerts:   &memAlerts{alerts: map[string]Alert{}},
 		Snippets: &memSnippets{snippets: map[string]Snippet{}, libraries: map[string]SnippetLibrary{}},
 	})
-	for _, kind := range []string{"alert", "snippet", "library"} {
+	for _, kind := range []string{"flow", "alert", "snippet", "library"} {
 		t.Run(kind, func(t *testing.T) {
 			if err := s.putArtifact(kind, "name", json.RawMessage(`{`))(context.Background()); err == nil {
 				t.Fatal("putArtifact accepted malformed JSON")
