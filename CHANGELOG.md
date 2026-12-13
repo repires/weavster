@@ -139,6 +139,7 @@ All notable changes to this project are documented here, following
 
 ### Changed
 
+- CONTRIBUTING.md's `Build & run` example now binds the plain-HTTP server to `127.0.0.1:8080` instead of `0.0.0.0:8080`, with a warning that plain HTTP sends credentials in cleartext; use `listen.tlsAddress` (see Server configuration) for anything reachable over a network (#271).
 - The built `weavster` binary at the repository root is no longer tracked (it is ignored now); `go build ./cmd/weavster` used to modify a tracked file. AGENTS.md's test rule now matches D-55 and CONTRIBUTING.md: tests that restart the server run on PostgreSQL when `WEAVSTER_TEST_POSTGRES_DSN` is set.
 - Topology drill-down (#399): `flowId` is now `flow:<id>` (the path accepts `adt` or `flow:adt`), the placeholder source (`<type>://incoming`) is gone, and route edges start at the flow destination that sends. A flow whose stored status is empty shows `undeployed`.
 - `statuses` is a reserved alert id (#393). An alert saved with that id by an earlier release can still be listed, exported and deleted, but `GET /api/v1/alerts/statuses` now returns the statuses list. Export it, change its id, import it, and delete the old one (see Alerts).
