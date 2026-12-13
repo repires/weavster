@@ -45,6 +45,17 @@ and the system status endpoint (API routes require the CSRF marker header):
 curl -s -u 'admin:PASSWORD' -H 'X-Weavster-CSRF: 1' http://localhost:8080/api/v1/system
 ```
 
+### Your first flow
+
+A running server has no flows yet. The first-flow quick-start tutorial in
+[Getting started](docs/getting-started.md) takes you from there to a processed message:
+
+1. Test the minimal `hello` flow in `examples/getting-started/hello.yaml` offline with
+   `weavster test`.
+2. Apply the file with the command-line client, then deploy and start the flow.
+3. Submit a JSON message to the flow.
+4. Read back the transformed message and check the greeting it added.
+
 Run the test suite to confirm a healthy checkout:
 
 ```bash
