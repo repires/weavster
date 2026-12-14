@@ -51,6 +51,8 @@ Run the test suite to confirm a healthy checkout:
 go test -race ./...
 ```
 
+
+For a first-flow quick-start tutorial, see [Getting Started](getting-started.md).
 Full developer workflow and quality gates: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What exists now
