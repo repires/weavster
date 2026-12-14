@@ -53,6 +53,10 @@ go test -race ./...
 
 Full developer workflow and quality gates: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Documentation
+
+Published reference docs: [https://docs.weavster.dev/](https://docs.weavster.dev/).
+
 ## What exists now
 
 The [support matrix](docs/support-matrix.md) is the authoritative, per-capability list. In short:
