@@ -52,6 +52,7 @@ go test -race ./...
 ```
 
 Full developer workflow and quality gates: see [CONTRIBUTING.md](CONTRIBUTING.md).
+For full CLI flag and command documentation, see `docs/cli.md`.
 
 ## What exists now
 
