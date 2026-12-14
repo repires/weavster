@@ -9,7 +9,8 @@ HTTP, file, MLLP (HL7 v2 over TCP or TLS), and database (PostgreSQL, or SQLite f
 failed deliveries are retried with backoff and dead-lettered after a limit; file and database
 sources poll on an interval or a cron schedule. WASM modules exist as libraries in the source tree that the server does not use.
 See [What exists now](#what-exists-now) and the
-[support matrix](docs/support-matrix.md).
+[support matrix](docs/support-matrix.md). New here? [Getting started](docs/getting-started.md)
+takes you from nothing to a processed message in about ten minutes.
 
 Single static Go binary (no CGo, no external runtime).
 
